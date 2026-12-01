@@ -86,6 +86,56 @@ function TextTicker() {
   );
 }
 
+
+// Floating image preview that follows the cursor (desktop / mouse only)
+function ProgramPreview({ programs, activeIndex, popupRef }) {
+  const visible = activeIndex !== null;
+
+  return (
+    <div
+      ref={popupRef}
+      aria-hidden="true"
+      className="mk-preview pointer-events-none fixed left-0 top-0 z-40 hidden h-[340px] w-[280px] md:block"
+      style={{ willChange: "transform" }}
+    >
+      <div
+        className={`relative h-full w-full overflow-hidden rounded-2xl border border-white/40 bg-mokshaa-charcoal/10 shadow-2xl transition-all duration-500 ease-out ${
+          visible ? "scale-100 rotate-0 opacity-100" : "scale-90 -rotate-3 opacity-0"
+        }`}
+      >
+        {programs.map((program, i) => (
+          <div
+            key={program.name}
+            className={`absolute inset-0 transition-opacity duration-500 ${
+              activeIndex === i ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <img
+              src={program.image}
+              alt=""
+              className={`h-full w-full object-cover transition-transform duration-[1400ms] ease-out ${
+                activeIndex === i ? "scale-100" : "scale-110"
+              }`}
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+            />
+
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-mokshaa-charcoal/80 via-mokshaa-charcoal/30 to-transparent p-4 pt-16">
+              <p className="mb-1 text-[10px] uppercase tracking-[0.25em] text-mokshaa-green">
+                {program.tag}
+              </p>
+              <p className="font-mokshaa-serif text-lg leading-tight text-white">
+                {program.name}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* =====================================================
    DATA
 ====================================================== */
@@ -93,52 +143,62 @@ function TextTicker() {
 const programs = [
   {
     name: "100 Hrs Teacher Training Course",
+    image: "/programs/100hr.jpg",
     desc: "A teacher training programme for those looking to deepen their yoga practice and explore the path of teaching.",
     tag: "Featured",
     featured: true,
   },
   {
     name: "Group Class",
+    image: "/programs/group.jpg",
     desc: "Guided group yoga practice at Mokshaa Yoga.",
     tag: "Class",
   },
   {
     name: "Exclusive Ladies Class",
+    image: "/programs/exclusive.jpg",
     desc: "A dedicated yoga offering for women.",
     tag: "Ladies",
   },
   {
     name: "Zoom Online Class",
+    image: "/programs/online.jpg",
     desc: "Live yoga practice available through Zoom.",
     tag: "Online",
   },
   {
     name: "Personal (1:1) Class",
+    image: "/programs/personal.jpg",
     desc: "Individual yoga guidance with attention focused on your personal practice.",
     tag: "Personal",
   },
   {
     name: "Kids Class",
+    image: "/programs/kids.jpg",
     desc: "Yoga practice designed for younger students.",
     tag: "Kids",
   },
   {
     name: "Senior Citizen Class",
+    image: "/programs/senior.jpg",
     desc: "Yoga practice designed for senior students.",
     tag: "Seniors",
   },
   {
     name: "Corporate Yoga",
+    image: "/programs/corporate.jpg",
     desc: "Yoga sessions designed for organisations and teams.",
     tag: "Corporate",
   },
   {
     name: "Pregnant Ladies Class",
+    image: "/programs/pregnant.jpg",
     desc: "A specialised yoga offering for expecting mothers.",
     tag: "Specialised",
   },
   {
     name: "Yoga Therapy",
+    image: "/programs/therapy.jpg",
     desc: "A specialised yoga offering based on individual needs.",
     tag: "Specialised",
   },
@@ -162,6 +222,60 @@ function Programs() {
   const [timing, setTiming] = useState("Morning");
   const [level, setLevel] = useState("Beginner");
 
+  /* ---------- Hover image preview ---------- */
+  const [activeIndex, setActiveIndex] = useState(null);
+  const popupRef = useRef(null);
+  const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, snap: true });
+
+  const canHover = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  const trackPointer = (event) => {
+    const W = 280;
+    const H = 340;
+    let x = event.clientX + 28;
+    if (x + W > window.innerWidth - 16) x = event.clientX - W - 28;
+    let y = event.clientY - H / 2;
+    y = Math.max(16, Math.min(y, window.innerHeight - H - 16));
+
+    pos.current.tx = x;
+    pos.current.ty = y;
+    if (pos.current.snap) {
+      pos.current.x = x;
+      pos.current.y = y;
+      pos.current.snap = false;
+    }
+  };
+
+  const showPreview = (event, index) => {
+    if (!canHover()) return;
+    pos.current.snap = true;
+    trackPointer(event);
+    setActiveIndex(index);
+  };
+
+  const hidePreview = () => {
+    setActiveIndex(null);
+  };
+
+  // Smoothly glide the preview towards the cursor
+  useEffect(() => {
+    if (activeIndex === null) return;
+    let raf;
+    const tick = () => {
+      const p = pos.current;
+      p.x += (p.tx - p.x) * 0.14;
+      p.y += (p.ty - p.y) * 0.14;
+      if (popupRef.current) {
+        popupRef.current.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [activeIndex]);
+
   useEffect(() => {
     if (!modalProgram) return;
 
@@ -179,6 +293,7 @@ function Programs() {
   }, [modalProgram]);
 
   const openModal = (program) => {
+    setActiveIndex(null);
     setModalProgram(program);
     setSelectedTtcType("Foundation Teachers Training Course (100 Hrs)");
     setName("");
@@ -294,6 +409,7 @@ function Programs() {
             transform: none !important;
           }
           .mk-sheen { display: none; }
+          .mk-preview, .mk-preview * { transition: none !important; }
           .mk-reveal { opacity: 1; transform: none; transition: none; }
         }
       `}</style>
@@ -341,7 +457,12 @@ function Programs() {
             }`}
           >
             <article
+              onMouseEnter={(event) => showPreview(event, index)}
+              onMouseMove={trackPointer}
+              onMouseLeave={hidePreview}
               className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ${
+                activeIndex !== null && activeIndex !== index ? "opacity-60" : ""
+              } ${
                 program.featured
                   ? "border-mokshaa-green bg-mokshaa-green/10 md:col-span-2 lg:col-span-3"
                   : "border-mokshaa-charcoal/10 bg-white hover:-translate-y-1 hover:shadow-lg"
@@ -409,6 +530,13 @@ function Programs() {
           </div>
         </section>
       </Reveal>
+
+      {/* Hover image preview (follows the cursor) */}
+      <ProgramPreview
+        programs={programs}
+        activeIndex={activeIndex}
+        popupRef={popupRef}
+      />
 
       {/* =====================================================
           ENQUIRY MODAL
