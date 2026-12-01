@@ -1,6 +1,85 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
-import Reveal from "../components/Reveal";
+
+/* =====================================================
+   ANIMATION HELPERS (all inside this file — just paste)
+====================================================== */
+
+// Scroll reveal: fade + slide-up when the element enters the screen
+function Reveal({ children, delay = 0, className = "" }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -60px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`mk-reveal ${shown ? "mk-reveal-in" : ""} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Word-by-word masked slide-up text
+function SplitText({ text, className = "", delay = 0, step = 90 }) {
+  return (
+    <span className={className} aria-label={text}>
+      {text.split(" ").map((word, i) => (
+        <span key={i} aria-hidden="true" className="mk-split-mask">
+          <span
+            className="mk-split-word"
+            style={{ animationDelay: `${delay + i * step}ms` }}
+          >
+            {word}
+          </span>
+          {"\u00A0"}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Moving text band (uses the gallery categories; delete <TextTicker /> below if not needed)
+function TextTicker({ words }) {
+  const items = [...words, ...words, ...words, ...words];
+
+  return (
+    <div className="overflow-hidden border-y border-mokshaa-charcoal/10 py-5">
+      <div className="mk-ticker-track">
+        {items.map((w, i) => (
+          <span
+            key={i}
+            className="mx-8 flex items-center gap-8 font-mokshaa-serif text-2xl italic text-mokshaa-charcoal/70 md:text-3xl"
+          >
+            {w}
+            <span className="text-mokshaa-green">✦</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================
+   DATA
+====================================================== */
 
 const categories = ["All", "Studio", "Yoga", "Event", "Community", "Retreat", "Korean Students"];
 
@@ -125,6 +204,10 @@ const images = [
   { id: 206, src: "/gallery/korean-06.jpg", category: "Korean Students", alt: "Korean Student at Mokshaa Yoga 6" },
 ];
 
+/* =====================================================
+   PAGE
+====================================================== */
+
 function Gallery() {
   usePageMeta(
     "Gallery — Mokshaa Yoga",
@@ -190,25 +273,117 @@ function Gallery() {
 
   return (
     <main className="bg-mokshaa-ivory">
+      {/* All animation CSS (pure CSS, no libraries) */}
+      <style>{`
+        /* Scroll reveal */
+        .mk-reveal {
+          opacity: 0;
+          transform: translateY(40px);
+          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .mk-reveal-in { opacity: 1; transform: translateY(0); }
+
+        /* Photo settles from a slight zoom when revealed */
+        .mk-photo {
+          transform: scale(1.15);
+          transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .mk-reveal-in .mk-photo { transform: scale(1); }
+
+        /* Hero word-by-word reveal */
+        .mk-split-mask {
+          display: inline-block;
+          overflow: hidden;
+          vertical-align: top;
+          padding-bottom: 0.15em;
+          margin-bottom: -0.15em;
+        }
+        .mk-split-word {
+          display: inline-block;
+          transform: translateY(115%);
+          opacity: 0;
+          animation: mkWordUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes mkWordUp { to { transform: translateY(0); opacity: 1; } }
+
+        /* Fade-up on page load */
+        .mk-fade-up {
+          opacity: 0;
+          animation: mkFadeUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes mkFadeUp {
+          from { opacity: 0; transform: translateY(24px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Text ticker */
+        .mk-ticker-track {
+          display: flex;
+          width: max-content;
+          animation: mkTicker 40s linear infinite;
+        }
+        .mk-ticker-track:hover { animation-play-state: paused; }
+        @keyframes mkTicker {
+          from { transform: translateX(-50%); }
+          to { transform: translateX(0); }
+        }
+
+        /* Lightbox */
+        .mk-fade-in { animation: mkFadeIn 0.3s ease-out both; }
+        @keyframes mkFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .mk-lightbox-in { animation: mkLightboxIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes mkLightboxIn {
+          from { opacity: 0; transform: scale(0.94) translateY(16px); }
+          to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .mk-img-swap { animation: mkImgSwap 0.5s ease-out both; }
+        @keyframes mkImgSwap {
+          from { opacity: 0; transform: scale(0.98); }
+          to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Respect "reduce motion" setting */
+        @media (prefers-reduced-motion: reduce) {
+          .mk-split-word, .mk-fade-up, .mk-ticker-track,
+          .mk-fade-in, .mk-lightbox-in, .mk-img-swap {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+          .mk-reveal, .mk-photo { opacity: 1; transform: none; transition: none; }
+        }
+      `}</style>
+
       {/* Hero */}
       <section className="px-8 py-20 md:px-12 lg:px-16">
-        <p className="mb-4 text-xs uppercase tracking-[0.25em] text-mokshaa-charcoal/60">
+        <p
+          className="mk-fade-up mb-4 text-xs uppercase tracking-[0.25em] text-mokshaa-charcoal/60"
+          style={{ animationDelay: "100ms" }}
+        >
           05 / In The Studio
         </p>
 
         <h1 className="mb-6 max-w-3xl font-mokshaa-serif text-5xl leading-tight md:text-6xl">
-          Moments from
-          <span className="italic"> Mokshaa.</span>
+          <SplitText text="Moments from" delay={250} />
+          <SplitText text="Mokshaa." delay={600} className="italic" />
         </h1>
 
-        <p className="max-w-xl text-lg leading-8 text-mokshaa-charcoal/70">
+        <p
+          className="mk-fade-up max-w-xl text-lg leading-8 text-mokshaa-charcoal/70"
+          style={{ animationDelay: "1000ms" }}
+        >
           A glimpse into the space, practice, experiences, retreats, students and community
           that make Mokshaa Yoga what it is.
         </p>
       </section>
 
+      {/* Moving text band (remove this line if not needed) */}
+      <TextTicker words={categories.slice(1)} />
+
       {/* Gallery */}
-      <section className="px-8 pb-24 md:px-12 lg:px-16">
+      <section className="px-8 pb-24 pt-16 md:px-12 lg:px-16">
         {/* Filters */}
         <Reveal>
           <div className="mb-10 flex flex-wrap items-center gap-3 border-b border-mokshaa-charcoal/10 pb-6">
@@ -245,13 +420,22 @@ function Gallery() {
                 onClick={() => setSelectedImage(image)}
                 className="group block w-full overflow-hidden rounded-2xl bg-mokshaa-charcoal/5 text-left"
               >
-                <div className="aspect-[4/3] overflow-hidden">
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  <div className="mk-photo h-full w-full">
+                    <img
+                      src={image.src}
+                      alt={image.alt}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+
+                  {/* Hover label */}
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-mokshaa-charcoal/70 to-transparent p-4 opacity-0 transition-all duration-500 ease-out group-hover:translate-y-0 group-hover:opacity-100">
+                    <span className="text-xs uppercase tracking-[0.2em] text-white">
+                      {image.category}
+                    </span>
+                  </div>
                 </div>
               </button>
             </Reveal>
@@ -280,7 +464,7 @@ function Gallery() {
       {/* Lightbox */}
       {selectedImage && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-mokshaa-charcoal/90 px-4 py-8 md:px-8"
+          className="mk-fade-in fixed inset-0 z-[70] flex items-center justify-center bg-mokshaa-charcoal/90 px-4 py-8 md:px-8"
           onClick={() => setSelectedImage(null)}
         >
           {/* Close */}
@@ -288,7 +472,7 @@ function Gallery() {
             type="button"
             onClick={() => setSelectedImage(null)}
             aria-label="Close image"
-            className="absolute right-5 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-colors duration-300 hover:bg-white/10 md:right-8 md:top-8"
+            className="absolute right-5 top-5 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-all duration-300 hover:rotate-90 hover:bg-white/10 md:right-8 md:top-8"
           >
             ×
           </button>
@@ -302,7 +486,7 @@ function Gallery() {
                 showPrevious();
               }}
               aria-label="Previous image"
-              className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-colors duration-300 hover:bg-white/10 md:left-8"
+              className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-all duration-300 hover:-translate-x-1 hover:bg-white/10 md:left-8"
             >
               ←
             </button>
@@ -310,14 +494,14 @@ function Gallery() {
 
           {/* Image */}
           <div
-            className="relative max-h-[85vh] max-w-6xl animate-[lightboxIn_0.3s_ease-out]"
+            className="mk-lightbox-in relative max-h-[85vh] max-w-6xl"
             onClick={(event) => event.stopPropagation()}
           >
             <img
               key={selectedImage.id}
               src={selectedImage.src}
               alt={selectedImage.alt}
-              className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+              className="mk-img-swap max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
             />
 
             <div className="mt-4 flex items-center justify-between gap-4 text-sm text-white/60">
@@ -338,7 +522,7 @@ function Gallery() {
                 showNext();
               }}
               aria-label="Next image"
-              className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-colors duration-300 hover:bg-white/10 md:right-8"
+              className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 text-2xl text-white transition-all duration-300 hover:translate-x-1 hover:bg-white/10 md:right-8"
             >
               →
             </button>

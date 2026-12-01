@@ -1,6 +1,120 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import usePageMeta from "../hooks/usePageMeta";
-import Reveal from "../components/Reveal";
+
+/* =====================================================
+   ANIMATION HELPERS (all inside this file — just paste)
+====================================================== */
+
+// Scroll reveal: fade + slide-up when the section enters the screen
+function Reveal({ children, delay = 0, className = "" }) {
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -60px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`mk-reveal ${shown ? "mk-reveal-in" : ""} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Word-by-word masked slide-up text
+function SplitText({ text, className = "", delay = 0, step = 90 }) {
+  return (
+    <span className={className} aria-label={text}>
+      {text.split(" ").map((word, i) => (
+        <span key={i} aria-hidden="true" className="mk-split-mask">
+          <span
+            className="mk-split-word"
+            style={{ animationDelay: `${delay + i * step}ms` }}
+          >
+            {word}
+          </span>
+          {"\u00A0"}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// Button follows the cursor slightly on hover
+function Magnetic({ children, strength = 0.25 }) {
+  const ref = useRef(null);
+
+  const onMove = (e) => {
+    const r = ref.current.getBoundingClientRect();
+    const x = (e.clientX - r.left - r.width / 2) * strength;
+    const y = (e.clientY - r.top - r.height / 2) * strength;
+    ref.current.style.transform = `translate(${x}px, ${y}px)`;
+  };
+  const onLeave = () => {
+    if (ref.current) ref.current.style.transform = "translate(0, 0)";
+  };
+
+  return (
+    <span
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={onLeave}
+      className="inline-block transition-transform duration-300 ease-out"
+    >
+      {children}
+    </span>
+  );
+}
+
+// Moving text band (edit the words, or delete <TextTicker /> below if not needed)
+function TextTicker() {
+  const words = [
+    "Hatha Yoga",
+    "Pranayama",
+    "Meditation",
+    "Teacher Training",
+    "Virtual Classes",
+    "Mindful Living",
+  ];
+  const items = [...words, ...words, ...words, ...words];
+
+  return (
+    <div className="overflow-hidden border-t border-mokshaa-charcoal/10 bg-white py-5">
+      <div className="mk-ticker-track">
+        {items.map((w, i) => (
+          <span
+            key={i}
+            className="mx-8 flex items-center gap-8 font-serif text-2xl italic text-mokshaa-charcoal/70 md:text-3xl"
+          >
+            {w}
+            <span className="text-mokshaa-green">✦</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================
+   PAGE
+====================================================== */
 
 function Home() {
   usePageMeta(
@@ -49,8 +163,9 @@ function Home() {
 
   return (
     <main className="bg-mokshaa-ivory overflow-hidden">
-      {/* Pure CSS seamless marquee animation */}
+      {/* All animation CSS (pure CSS, no libraries) */}
       <style>{`
+        /* Reviews marquee */
         @keyframes smoothMarquee {
           0% { transform: translateX(0%); }
           100% { transform: translateX(-50%); }
@@ -62,6 +177,71 @@ function Home() {
         }
         .animate-smooth-marquee:hover {
           animation-play-state: paused;
+        }
+
+        /* Scroll reveal */
+        .mk-reveal {
+          opacity: 0;
+          transform: translateY(40px);
+          transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: opacity, transform;
+        }
+        .mk-reveal-in { opacity: 1; transform: translateY(0); }
+
+        /* Hero word-by-word reveal */
+        .mk-split-mask {
+          display: inline-block;
+          overflow: hidden;
+          vertical-align: top;
+          padding-bottom: 0.15em;
+          margin-bottom: -0.15em;
+        }
+        .mk-split-word {
+          display: inline-block;
+          transform: translateY(115%);
+          opacity: 0;
+          animation: mkWordUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes mkWordUp { to { transform: translateY(0); opacity: 1; } }
+
+        /* Fade-up for hero eyebrow / paragraph / buttons */
+        .mk-fade-up {
+          opacity: 0;
+          animation: mkFadeUp 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes mkFadeUp {
+          from { opacity: 0; transform: translateY(24px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Hero video slow cinematic zoom */
+        .mk-hero-zoom {
+          transform: scale(1.05);
+          animation: mkHeroZoom 22s ease-in-out infinite alternate;
+        }
+        @keyframes mkHeroZoom { to { transform: scale(1.15); } }
+
+        /* Text ticker (moves opposite to reviews) */
+        .mk-ticker-track {
+          display: flex;
+          width: max-content;
+          animation: mkTicker 40s linear infinite;
+        }
+        .mk-ticker-track:hover { animation-play-state: paused; }
+        @keyframes mkTicker {
+          from { transform: translateX(-50%); }
+          to { transform: translateX(0); }
+        }
+
+        /* Respect "reduce motion" setting */
+        @media (prefers-reduced-motion: reduce) {
+          .mk-split-word, .mk-fade-up, .mk-hero-zoom, .mk-ticker-track {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+          }
+          .mk-reveal { opacity: 1; transform: none; transition: none; }
         }
       `}</style>
 
@@ -76,7 +256,7 @@ function Home() {
             loop
             muted
             playsInline
-            className="h-full w-full object-cover scale-105 brightness-110 contrast-105"
+            className="h-full w-full object-cover mk-hero-zoom brightness-110 contrast-105"
           >
             <source src="/hero-video.mp4" type="video/mp4" />
             Your browser does not support the video tag.
@@ -86,38 +266,60 @@ function Home() {
 
         {/* Hero Content */}
         <div className="relative z-10 max-w-4xl w-full mx-auto text-center md:text-left">
-          <p className="mb-4 text-xs uppercase tracking-[0.25em] text-mokshaa-green font-semibold">
+          <p
+            className="mk-fade-up mb-4 text-xs uppercase tracking-[0.25em] text-mokshaa-green font-semibold"
+            style={{ animationDelay: "100ms" }}
+          >
             Mokshaa Yoga · Neelankarai, Chennai
           </p>
 
           <h1 className="mb-6 font-serif text-5xl leading-tight md:text-6xl text-white drop-shadow-md">
-            Find your balance.
+            <SplitText text="Find your balance." delay={300} />
             <br />
-            <span className="italic text-mokshaa-green">Calm your mind.</span>
+            <SplitText
+              text="Calm your mind."
+              delay={750}
+              className="italic text-mokshaa-green"
+            />
           </h1>
 
-          <p className="mb-8 max-w-xl text-white/90 text-base md:text-lg leading-relaxed mx-auto md:mx-0 drop-shadow">
+          <p
+            className="mk-fade-up mb-8 max-w-xl text-white/90 text-base md:text-lg leading-relaxed mx-auto md:mx-0 drop-shadow"
+            style={{ animationDelay: "1250ms" }}
+          >
             A welcoming space to explore yoga, movement, breath, and a more
             mindful way of living.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-6">
-            <Link
-              to="/programs"
-              className="inline-flex items-center rounded-full bg-mokshaa-green px-7 py-3 text-sm font-medium text-mokshaa-charcoal transition-all duration-300 hover:scale-105 hover:shadow-lg"
-            >
-              Explore Programs →
-            </Link>
+          <div
+            className="mk-fade-up flex flex-wrap items-center justify-center md:justify-start gap-6"
+            style={{ animationDelay: "1450ms" }}
+          >
+            <Magnetic>
+              <Link
+                to="/programs"
+                className="inline-flex items-center rounded-full bg-mokshaa-green px-7 py-3 text-sm font-medium text-mokshaa-charcoal transition-all duration-300 hover:scale-105 hover:shadow-lg"
+              >
+                Explore Programs →
+              </Link>
+            </Magnetic>
 
-            <Link
-              to="/about"
-              className="inline-flex items-center rounded-full border border-white/40 px-7 py-3 text-sm font-medium text-white transition-all duration-300 hover:bg-white/20"
-            >
-              Discover Mokshaa
-            </Link>
+            <Magnetic>
+              <Link
+                to="/about"
+                className="inline-flex items-center rounded-full border border-white/40 px-7 py-3 text-sm font-medium text-white transition-all duration-300 hover:bg-white/20"
+              >
+                Discover Mokshaa
+              </Link>
+            </Magnetic>
           </div>
         </div>
       </section>
+
+      {/* =====================================================
+          MOVING TEXT BAND (remove this line if not needed)
+      ====================================================== */}
+      <TextTicker />
 
       {/* =====================================================
           VALUE PROPS
@@ -141,7 +343,7 @@ function Home() {
               body: "A practice that can become part of your everyday routine, both on and off the mat.",
             },
           ].map((item, index) => (
-            <Reveal key={item.n} delay={index * 120}>
+            <Reveal key={item.n} delay={index * 140}>
               <div className="border-b border-mokshaa-charcoal/10 p-8 last:border-b-0 md:border-b-0">
                 <p className="mb-2 text-xs text-mokshaa-charcoal/40">
                   {item.n}
@@ -190,7 +392,7 @@ function Home() {
 
             <Link
               to="/about"
-              className="inline-block text-sm text-mokshaa-green underline underline-offset-4 transition-opacity hover:opacity-80"
+              className="inline-block text-sm text-mokshaa-green underline underline-offset-4 transition-all duration-300 hover:translate-x-1 hover:opacity-80"
             >
               Discover our story →
             </Link>
@@ -219,7 +421,7 @@ function Home() {
               {[...reviews, ...reviews].map((review, index) => (
                 <div
                   key={index}
-                  className="flex w-[320px] sm:w-[380px] flex-shrink-0 flex-col justify-between rounded-2xl border border-mokshaa-charcoal/10 bg-white p-6 shadow-sm transition-transform duration-300 hover:scale-[1.02]"
+                  className="flex w-[320px] sm:w-[380px] flex-shrink-0 flex-col justify-between rounded-2xl border border-mokshaa-charcoal/10 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg"
                 >
                   <div>
                     {/* Stars */}
@@ -266,7 +468,7 @@ function Home() {
 
           <div className="grid max-w-3xl gap-6 md:grid-cols-2">
             <Reveal delay={0}>
-              <div className="rounded-xl border border-mokshaa-charcoal/10 p-6 bg-white">
+              <div className="rounded-xl border border-mokshaa-charcoal/10 p-6 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <p className="mb-2 text-xs uppercase tracking-wider text-mokshaa-charcoal/40">
                   Founder & Director
                 </p>
@@ -283,7 +485,7 @@ function Home() {
             </Reveal>
 
             <Reveal delay={150}>
-              <div className="rounded-xl border border-mokshaa-charcoal/10 p-6 bg-white">
+              <div className="rounded-xl border border-mokshaa-charcoal/10 p-6 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
                 <p className="mb-2 text-xs uppercase tracking-wider text-mokshaa-charcoal/40">
                   Co-Founder & Managing Director
                 </p>
@@ -302,7 +504,7 @@ function Home() {
 
           <Link
             to="/instructors"
-            className="mt-8 inline-block text-sm text-mokshaa-charcoal underline underline-offset-4"
+            className="mt-8 inline-block text-sm text-mokshaa-charcoal underline underline-offset-4 transition-transform duration-300 hover:translate-x-1"
           >
             Meet the full team →
           </Link>
@@ -319,12 +521,14 @@ function Home() {
             <span className="italic"> journey.</span>
           </h2>
 
-          <Link
-            to="/contact"
-            className="inline-flex items-center rounded-full bg-mokshaa-green px-7 py-3 text-sm font-medium text-mokshaa-charcoal transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
-          >
-            Get in Touch
-          </Link>
+          <Magnetic>
+            <Link
+              to="/contact"
+              className="inline-flex items-center rounded-full bg-mokshaa-green px-7 py-3 text-sm font-medium text-mokshaa-charcoal transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md"
+            >
+              Get in Touch
+            </Link>
+          </Magnetic>
         </section>
       </Reveal>
     </main>
