@@ -49,14 +49,12 @@ function Navbar() {
           aria-label="Mokshaa Yoga Home"
         >
           <img
-            src="/logo.png"
+            src="/logo1.png"
             alt="Mokshaa Yoga"
-            className="h-12 w-12 md:h-14 md:w-14 object-contain"
+            className="h-14 w-14 md:h-16 md:w-16 object-contain"
           />
 
-          <span className="hidden text-sm font-semibold tracking-wide text-mokshaa-charcoal sm:block">
-            MOKSHAA YOGA
-          </span>
+          
         </Link>
 
         {/* DESKTOP NAVIGATION */}

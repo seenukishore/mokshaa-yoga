@@ -53,13 +53,11 @@ function Footer() {
 
           <div className="space-y-3 text-sm text-white/80">
             <p>
-              122, Sri Kapaleeswarar Nagar North,
+              122, 2nd North Cross St,
               <br />
-              2nd Cross Street, Neelankarai,
+              Sri Kapaleeswarar Nagar, Neelankarai,
               <br />
-              Chennai – 600115,
-              <br />
-              Tamil Nadu, India
+              Chennai, Tamil Nadu 600115
             </p>
 
             <p>
@@ -71,13 +69,19 @@ function Footer() {
             </p>
 
             <p>
-              sathmahe1982@gmail.com
+              info@mokshaayoga.com
             </p>
 
-            {/* Social handle supplied by client form.
-                Keep as text until exact profile URL is confirmed. */}
             <p className="pt-1 text-white/60">
-              Instagram: mokshaayoga
+              Instagram:{" "}
+              <a
+                href="https://www.instagram.com/mokshaa_yoga/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-4 transition-opacity duration-300 hover:opacity-75"
+              >
+                @mokshaa_yoga
+              </a>
             </p>
           </div>
         </div>

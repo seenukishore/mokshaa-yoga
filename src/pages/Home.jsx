@@ -476,7 +476,7 @@ function Home() {
                   Maheswari Satheesh
                 </h3>
                 <p className="text-sm text-mokshaa-charcoal/60">
-                  E-RYT 500 · YACEP · Yoga Acharya
+                  Yoga Acharya
                 </p>
                 <p className="mt-4 text-sm leading-6 text-mokshaa-charcoal/70">
                   Over 22 years of experience teaching and sharing yoga.

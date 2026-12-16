@@ -100,7 +100,7 @@ function Contact() {
   };
 
   const mapQuery =
-    "122, Sri Kapaleeswarar Nagar North, 2nd Cross Street, Neelankarai, Chennai 600115, Tamil Nadu, India";
+    "122, 2nd North Cross St, Sri Kapaleeswarar Nagar, Neelankarai, Chennai, Tamil Nadu 600115";
 
   const googleMapsUrl =
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -215,10 +215,9 @@ function Contact() {
                 </p>
 
                 <p className="transition-opacity duration-300 hover:opacity-60">
-                  122, Sri Kapaleeswarar Nagar North,
-                  2nd Cross Street, Neelankarai,
-                  Chennai – 600115,
-                  Tamil Nadu, India
+                  122, 2nd North Cross St,
+                  Sri Kapaleeswarar Nagar, Neelankarai,
+                  Chennai, Tamil Nadu 600115
                 </p>
               </div>
 
@@ -250,7 +249,7 @@ function Contact() {
                 </p>
 
                 <p className="transition-opacity duration-300 hover:opacity-60">
-                  sathmahe1982@gmail.com
+                  info@mokshaayoga.com
                 </p>
               </div>
 

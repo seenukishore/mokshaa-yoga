@@ -125,8 +125,6 @@ const instructors = [
     photoAvailable: true,
 
     credentials: [
-      "E-RYT 500 (Yoga Alliance, USA)",
-      "YACEP — Continuing Education Provider",
       "TTC Yoga Siromani (2004)",
       "ATTC Yoga Acharya (2010)",
     ],

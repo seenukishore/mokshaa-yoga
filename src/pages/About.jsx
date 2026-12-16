@@ -425,7 +425,7 @@ function About() {
               </h3>
 
               <p className="mt-2 text-sm text-mokshaa-charcoal/60">
-                E-RYT 500 · YACEP · Yoga Acharya
+                Yoga Acharya
               </p>
 
               <p className="mt-5 text-sm leading-6 text-mokshaa-charcoal/70">
